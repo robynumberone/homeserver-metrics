@@ -9,10 +9,10 @@ from sqlalchemy.orm import Session
 TEST_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+psycopg://metrics:metrics@127.0.0.1:55432/metrics_test"
 )
-# Die Tests leeren die Tabelle. Deshalb laufen sie nie gegen eine normale Datenbank.
+# The tests truncate the table, so never let them run against a regular database.
 if not (make_url(TEST_URL).database or "").endswith("_test"):
-    raise RuntimeError("TEST_DATABASE_URL muss auf eine Datenbank mit der Endung _test zeigen")
-TOKEN = "test-token-nur-fuer-tests"
+    raise RuntimeError("TEST_DATABASE_URL must point to a database whose name ends in _test")
+TOKEN = "test-token-for-tests-only"
 os.environ.update(DATABASE_URL=TEST_URL, INGEST_TOKEN=TOKEN)
 
 from fastapi.testclient import TestClient  # noqa: E402

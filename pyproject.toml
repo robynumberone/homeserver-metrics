@@ -1,7 +1,7 @@
 [project]
 name = "homeserver-metrics"
 version = "0.1.0"
-description = "Speichert Messwerte eines Homeservers und zeigt sie an"
+description = "Stores home server metrics and displays them"
 requires-python = ">=3.14"
 dependencies = [
     "alembic",

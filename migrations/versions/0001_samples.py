@@ -1,4 +1,4 @@
-"""Tabelle für Messwerte"""
+"""Create samples table"""
 
 import sqlalchemy as sa
 from alembic import op

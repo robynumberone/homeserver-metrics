@@ -1,5 +1,5 @@
 [Unit]
-Description=Homeserver Metrics: neue Version holen und starten
+Description=Homeserver Metrics: pull and start new version
 Wants=network-online.target
 After=network-online.target docker.service
 Requires=docker.service

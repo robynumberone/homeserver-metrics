@@ -5,18 +5,19 @@ const PAD = { top: 10, right: 12, bottom: 24, left: 46 };
 const HEIGHT = 190;
 
 const CHARTS = [
-  { key: "cpu", title: "CPU", unit: "%", max: 100, extra: (p) => `Spitze ${num(p.cpu_max, 1)} %` },
-  { key: "mem", title: "Arbeitsspeicher", unit: "%", max: 100 },
-  { key: "temp", title: "CPU-Temperatur", unit: "°C", max: 100 },
-  { key: "disk", title: "Speicherplatz", unit: "%", max: 100 },
+  { key: "cpu", title: "CPU", unit: "%", max: 100, extra: (p) => `peak ${num(p.cpu_max, 1)}%` },
+  { key: "mem", title: "Memory", unit: "%", max: 100 },
+  { key: "temp", title: "CPU temperature", unit: "°C", max: 100 },
+  { key: "disk", title: "Disk", unit: "%", max: 100 },
 ];
 
 const $ = (id) => document.getElementById(id);
 const num = (v, digits = 0) =>
-  v == null ? "–" : v.toLocaleString("de-AT", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  v == null ? "–" : v.toLocaleString("en-GB", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const withUnit = (v, unit) => `${num(v, 1)}${unit === "%" ? "" : " "}${unit}`;
 const gib = (bytes) => num(bytes / 2 ** 30, bytes < 100 * 2 ** 30 ? 1 : 0);
 const dateTime = (d) =>
-  d.toLocaleString("de-AT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  d.toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 let range = "24h";
 let points = [];
@@ -33,9 +34,9 @@ function duration(seconds) {
   const minutes = Math.floor(seconds / 60);
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
-  if (days) return `${days} T ${hours % 24} Std.`;
-  if (hours) return `${hours} Std. ${minutes % 60} Min.`;
-  return `${minutes} Min.`;
+  if (days) return `${days} d ${hours % 24} h`;
+  if (hours) return `${hours} h ${minutes % 60} min`;
+  return `${minutes} min`;
 }
 
 function setStatus(state, text) {
@@ -43,7 +44,7 @@ function setStatus(state, text) {
   $("status").querySelector(".text").textContent = text;
 }
 
-/* Zusammenhängende Abschnitte ohne Lücken */
+/* Runs of consecutive points without gaps */
 function segments(key) {
   const result = [];
   let current = null;
@@ -55,7 +56,7 @@ function segments(key) {
   return result;
 }
 
-/* Beschriftung der Zeitachse: ganze Stunden bzw. Mitternacht in Ortszeit */
+/* Time axis labels: full hours or midnight in local time */
 function timeTicks(narrow) {
   const every = { "24h": narrow ? 6 : 4, "7d": narrow ? 2 : 1, "30d": narrow ? 10 : 5 }[range];
   const ticks = [];
@@ -65,12 +66,12 @@ function timeTicks(narrow) {
     const d = p.date;
     if (range === "24h") {
       if (d.getMinutes() === 0 && d.getHours() % every === 0)
-        ticks.push([i, d.toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })]);
+        ticks.push([i, d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })]);
       return;
     }
     const day = d.toDateString();
     if (lastDay !== null && day !== lastDay && dayNo++ % every === 0)
-      ticks.push([i, d.toLocaleDateString("de-AT", { day: "2-digit", month: "2-digit" })]);
+      ticks.push([i, d.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit" })]);
     lastDay = day;
   });
   return ticks;
@@ -152,10 +153,10 @@ class Chart {
       );
     }
     if (!values.length)
-      this.svg.append(svg("text", { x: this.width / 2, y: HEIGHT / 2 - 14, "text-anchor": "middle" }, "Keine Werte in diesem Zeitraum"));
+      this.svg.append(svg("text", { x: this.width / 2, y: HEIGHT / 2 - 14, "text-anchor": "middle" }, "No data in this time range"));
     this.svg.setAttribute("aria-label", values.length
-      ? `${title}: niedrigster Wert ${num(Math.min(...values), 1)} ${unit}, höchster ${num(Math.max(...values), 1)} ${unit}. Pfeiltasten zeigen einzelne Werte.`
-      : `${title}: keine Werte in diesem Zeitraum`);
+      ? `${title}: lowest value ${withUnit(Math.min(...values), unit)}, highest ${withUnit(Math.max(...values), unit)}. Use the arrow keys to read single values.`
+      : `${title}: no data in this time range`);
 
     this.cross = svg("line", { y1: PAD.top, y2: HEIGHT - PAD.bottom, class: "cross", visibility: "hidden" });
     this.dot = svg("circle", { r: 5, class: "marker", visibility: "hidden" });
@@ -181,7 +182,7 @@ class Chart {
       this.dot.setAttribute("cy", this.y(value));
     }
     const strong = document.createElement("strong");
-    strong.textContent = value == null ? "Kein Messwert" : `${num(value, 1)} ${this.config.unit}`;
+    strong.textContent = value == null ? "No data" : withUnit(value, this.config.unit);
     const extra = value != null && this.config.extra ? ` · ${this.config.extra(p)}` : "";
     this.tip.replaceChildren(strong, dateTime(p.date) + extra);
     const left = this.svg.getBoundingClientRect().left - this.card.getBoundingClientRect().left + x;
@@ -199,24 +200,24 @@ async function getJson(url) {
 }
 
 function renderLatest(s) {
-  $("now-cpu").textContent = `${num(s.cpu_percent, 1)} %`;
-  $("note-cpu").textContent = "letzte Messung";
-  $("now-mem").textContent = `${num((100 * s.mem_used) / s.mem_total)} %`;
-  $("note-mem").textContent = `${gib(s.mem_used)} von ${gib(s.mem_total)} GiB`;
+  $("now-cpu").textContent = `${num(s.cpu_percent, 1)}%`;
+  $("note-cpu").textContent = "latest sample";
+  $("now-mem").textContent = `${num((100 * s.mem_used) / s.mem_total)}%`;
+  $("note-mem").textContent = `${gib(s.mem_used)} of ${gib(s.mem_total)} GiB`;
   $("now-temp").textContent = s.temp_c == null ? "–" : `${num(s.temp_c)} °C`;
-  $("note-temp").textContent = s.temp_c == null ? "kein Sensor gefunden" : "Prozessor";
-  $("now-disk").textContent = `${num((100 * s.disk_used) / s.disk_total)} %`;
-  $("note-disk").textContent = `${gib(s.disk_used)} von ${gib(s.disk_total)} GiB`;
+  $("note-temp").textContent = s.temp_c == null ? "no sensor found" : "CPU";
+  $("now-disk").textContent = `${num((100 * s.disk_used) / s.disk_total)}%`;
+  $("note-disk").textContent = `${gib(s.disk_used)} of ${gib(s.disk_total)} GiB`;
   const uptime = duration((new Date(s.ts) - new Date(s.boot_time)) / 1000);
-  if (s.age_seconds > STALE_SECONDS) setStatus("bad", `Keine neuen Werte seit ${duration(s.age_seconds)}`);
-  else setStatus("ok", `Online, läuft seit ${uptime}`);
+  if (s.age_seconds > STALE_SECONDS) setStatus("bad", `No new samples for ${duration(s.age_seconds)}`);
+  else setStatus("ok", `Online, up for ${uptime}`);
 }
 
 function renderTable() {
   const rows = points.filter((p) => p.cpu != null).reverse().map((p) => {
     const row = document.createElement("tr");
-    const cells = [dateTime(p.date), `${num(p.cpu, 1)} %`, `${num(p.cpu_max, 1)} %`, `${num(p.mem, 1)} %`,
-      p.temp == null ? "–" : `${num(p.temp, 1)} °C`, `${num(p.disk, 1)} %`];
+    const cells = [dateTime(p.date), `${num(p.cpu, 1)}%`, `${num(p.cpu_max, 1)}%`, `${num(p.mem, 1)}%`,
+      p.temp == null ? "–" : `${num(p.temp, 1)} °C`, `${num(p.disk, 1)}%`];
     for (const text of cells) row.append(Object.assign(document.createElement("td"), { textContent: text }));
     return row;
   });
@@ -229,10 +230,10 @@ async function refresh() {
     getJson("/api/latest"),
     getJson(`/api/history?range=${range}`),
   ]);
-  if (mine !== requestNo) return; // inzwischen wurde ein anderer Zeitraum gewählt
+  if (mine !== requestNo) return; // a different range was selected in the meantime
   if (latest.status === "fulfilled") renderLatest(latest.value);
-  else if (latest.reason.status === 404) setStatus("wait", "Warte auf die ersten Messwerte");
-  else setStatus("bad", "Server nicht erreichbar");
+  else if (latest.reason.status === 404) setStatus("wait", "Waiting for the first samples");
+  else setStatus("bad", "Server unreachable");
   if (history.status === "fulfilled") {
     points = history.value.points.map((p) => ({ ...p, date: new Date(p.ts) }));
     charts.forEach((c) => c.draw());
@@ -242,7 +243,7 @@ async function refresh() {
 }
 
 document.querySelectorAll('input[name="range"]').forEach((input) => {
-  if (input.checked) range = input.value; // Firefox merkt sich die Auswahl beim Neuladen
+  if (input.checked) range = input.value; // Firefox keeps the selection on reload
   input.addEventListener("change", () => {
     range = input.value;
     $("charts").setAttribute("aria-busy", "true");

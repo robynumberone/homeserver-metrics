@@ -1,6 +1,6 @@
-"""Misst alle paar Sekunden und schickt die Werte an die API.
+"""Takes a measurement every few seconds and sends it to the API.
 
-Ist die API nicht erreichbar, bleiben die Werte im Speicher und werden nachgereicht.
+If the API is unreachable, samples are kept in memory and delivered later.
 """
 
 import logging
@@ -16,8 +16,8 @@ from pydantic_settings import BaseSettings
 
 log = logging.getLogger("collector")
 
-BUFFER_SIZE = 2880  # 24 Stunden bei einer Messung alle 30 Sekunden
-BATCH_SIZE = 500  # Obergrenze der API
+BUFFER_SIZE = 2880  # 24 hours at one sample every 30 seconds
+BATCH_SIZE = 500  # upper limit of the API
 CPU_SENSORS = ("k10temp", "coretemp", "cpu_thermal", "acpitz")
 
 
@@ -28,7 +28,7 @@ class Settings(BaseSettings):
 
 
 def cpu_temperature() -> float | None:
-    read = getattr(psutil, "sensors_temperatures", None)  # gibt es nur unter Linux
+    read = getattr(psutil, "sensors_temperatures", None)  # Linux only
     sensors = read() if read else {}
     for name in CPU_SENSORS:
         if sensors.get(name):
@@ -41,7 +41,7 @@ def measure() -> dict:
     disk = psutil.disk_usage("/")
     return {
         "ts": datetime.now(UTC).isoformat(),
-        # Durchschnitt seit dem letzten Aufruf
+        # average since the previous call
         "cpu_percent": psutil.cpu_percent(),
         "mem_used": memory.total - memory.available,
         "mem_total": memory.total,
@@ -53,7 +53,7 @@ def measure() -> dict:
 
 
 def flush(client: httpx.Client, buffer: deque[dict]) -> None:
-    """Schickt den Puffer in Blöcken. Entfernt wird nur, was die API angenommen hat."""
+    """Send the buffer in batches. Samples are only removed once the API accepted them."""
     while buffer:
         batch = [buffer[i] for i in range(min(BATCH_SIZE, len(buffer)))]
         client.post("/api/samples", json=batch).raise_for_status()
@@ -71,8 +71,8 @@ def main() -> None:
 
     buffer: deque[dict] = deque(maxlen=BUFFER_SIZE)
     headers = {"Authorization": f"Bearer {settings.ingest_token}"}
-    psutil.cpu_percent()  # der erste Aufruf liefert immer 0
-    log.info("Messe alle %g Sekunden", settings.interval_seconds)
+    psutil.cpu_percent()  # the first call always returns 0
+    log.info("Sampling every %g seconds", settings.interval_seconds)
 
     with httpx.Client(base_url=settings.api_url, headers=headers, timeout=10) as client:
         while not stop.wait(settings.interval_seconds):
@@ -80,7 +80,7 @@ def main() -> None:
             try:
                 flush(client, buffer)
             except httpx.HTTPError as exc:
-                log.warning("Senden fehlgeschlagen, %d Werte im Puffer: %s", len(buffer), exc)
+                log.warning("Sending failed, %d samples buffered: %s", len(buffer), exc)
 
 
 if __name__ == "__main__":

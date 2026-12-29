@@ -17,7 +17,7 @@ class Range(StrEnum):
     MONTH = "30d"
 
 
-# Dauer und Abschnittslänge: jede Ansicht hat rund 300 Punkte, egal wie lang sie ist.
+# Duration and bucket size: every view has roughly 300 points, however long it is.
 RANGES = {
     Range.DAY: (timedelta(hours=24), timedelta(minutes=5)),
     Range.WEEK: (timedelta(days=7), timedelta(minutes=30)),
@@ -26,8 +26,8 @@ RANGES = {
 
 
 def save(session: Session, samples: list[SampleIn]) -> int:
-    """Speichert Messwerte. Schon vorhandene Zeitpunkte bleiben unverändert,
-    der Collector darf also nach einem Abbruch alles noch einmal schicken."""
+    """Store samples. Existing timestamps are left untouched,
+    so the collector can safely resend everything after a failure."""
     stmt = (
         insert(Sample)
         .values([s.model_dump() for s in samples])
@@ -72,7 +72,7 @@ def history(session: Session, range_: Range, now: datetime) -> list[Point]:
         )
         for row in rows
     }
-    # Leere Abschnitte bleiben sichtbar, damit Ausfälle im Diagramm als Lücke erscheinen.
+    # Keep empty buckets so that outages show up as gaps in the charts.
     times = (start + i * step for i in range(duration // step))
     return [found.get(ts) or Point(ts=ts) for ts in times]
 

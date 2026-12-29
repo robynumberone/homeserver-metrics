@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Kommt aus Umgebungsvariablen, siehe .env.example."""
+    """Read from environment variables, see .env.example."""
 
     model_config = SettingsConfigDict(extra="ignore")
 

@@ -1,4 +1,4 @@
-# Für den Server und als Basis für die Entwicklung (compose.dev.yaml).
+# Used on the server and as the base for development (compose.dev.yaml).
 name: homeserver-metrics
 
 x-app: &app
@@ -13,8 +13,8 @@ x-app: &app
     options: { max-size: 10m, max-file: "3" }
 
 x-app-env: &app-env
-  DATABASE_URL: postgresql+psycopg://metrics:${POSTGRES_PASSWORD:?fehlt in .env}@db:5432/metrics
-  INGEST_TOKEN: ${INGEST_TOKEN:?fehlt in .env}
+  DATABASE_URL: postgresql+psycopg://metrics:${POSTGRES_PASSWORD:?missing in .env}@db:5432/metrics
+  INGEST_TOKEN: ${INGEST_TOKEN:?missing in .env}
 
 services:
   db:
@@ -23,7 +23,7 @@ services:
     environment:
       POSTGRES_USER: metrics
       POSTGRES_DB: metrics
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?fehlt in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?missing in .env}
     volumes: ["db:/var/lib/postgresql"]
     healthcheck:
       test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U metrics -d metrics]
@@ -32,7 +32,7 @@ services:
       retries: 20
     logging: *logging
 
-  # Läuft nur auf Zuruf: docker compose run --rm migrate
+  # Only runs on demand: docker compose run --rm migrate
   migrate:
     <<: *app
     profiles: [tools]
@@ -55,13 +55,13 @@ services:
       retries: 5
       start_period: 20s
 
-  # CPU, RAM und Temperatur zeigt Linux auch im Container für den ganzen Rechner an,
-  # und "/" liegt auf derselben Platte. Besondere Rechte sind deshalb nicht nötig.
+  # Inside a container, Linux still reports CPU, memory and temperature for the whole
+  # machine, and "/" lives on the same disk. No extra privileges are needed.
   collector:
     <<: *app
     command: [python, -m, collector.main]
     environment:
-      INGEST_TOKEN: ${INGEST_TOKEN:?fehlt in .env}
+      INGEST_TOKEN: ${INGEST_TOKEN:?missing in .env}
       API_URL: http://api:8000
     depends_on:
       api: { condition: service_healthy }

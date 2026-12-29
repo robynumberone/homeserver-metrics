@@ -1,4 +1,4 @@
-# Zugangsdaten und private Notizen
+# Credentials and private notes
 .env
 .env.*
 !.env.example
@@ -10,7 +10,7 @@ CLAUDE.local.md
 .claude/
 *.local.*
 
-# Datenbank-Dumps
+# Database dumps
 *.sql
 *.sql.gz
 *.dump
@@ -25,7 +25,7 @@ __pycache__/
 .coverage
 htmlcov/
 
-# System und Editor
+# OS and editor
 .DS_Store
 .idea/
 .vscode/

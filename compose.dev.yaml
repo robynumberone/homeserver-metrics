@@ -1,4 +1,4 @@
-# Nur für die Entwicklung: baut das Image lokal und bringt eine Wegwerf-Datenbank für Tests mit.
+# Development only: builds the image locally and adds a throwaway database for tests.
 services:
   migrate:
     build: .

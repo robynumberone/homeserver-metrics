@@ -28,7 +28,7 @@ def test_resending_is_harmless(client, auth):
     assert client.post("/api/samples", json=body, headers=auth).json() == {"stored": 0}
 
 
-@pytest.mark.parametrize("header", [{}, {"Authorization": "Bearer falsch"}])
+@pytest.mark.parametrize("header", [{}, {"Authorization": "Bearer wrong"}])
 def test_ingest_needs_token(client, header):
     assert client.post("/api/samples", json=[sample()], headers=header).status_code == 401
     assert client.get("/api/latest").status_code == 404
@@ -40,7 +40,7 @@ def test_ingest_needs_token(client, header):
         [],
         [sample(cpu_percent=101)],
         [sample(mem_used=17 * 2**30)],
-        [sample(ts=datetime(2026, 1, 1))],  # ohne Zeitzone
+        [sample(ts=datetime(2026, 1, 1))],  # no timezone
         [sample()] * 501,
     ],
 )
@@ -72,7 +72,7 @@ def test_healthz(client):
 def test_healthz_reports_database_failure(client):
     class Broken:
         def execute(self, *_):
-            raise OperationalError("SELECT 1", {}, Exception("weg"))
+            raise OperationalError("SELECT 1", {}, Exception("gone"))
 
     app.dependency_overrides[get_session] = Broken
     try:
@@ -82,7 +82,7 @@ def test_healthz_reports_database_failure(client):
 
 
 def test_page_is_served(client):
-    assert "Homeserver" in client.get("/").text
+    assert "Home server" in client.get("/").text
     assert client.get("/static/app.js").status_code == 200
 
 

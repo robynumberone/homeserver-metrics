@@ -1,5 +1,5 @@
 [Unit]
-Description=Homeserver Metrics: jede Minute nach neuer Version sehen
+Description=Homeserver Metrics: check for a new version every minute
 
 [Timer]
 OnBootSec=1min

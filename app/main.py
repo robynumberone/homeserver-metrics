@@ -36,9 +36,9 @@ async def _prune_forever() -> None:
     while True:
         try:
             deleted = await asyncio.to_thread(_prune)
-            log.info("Aufräumen: %s alte Messwerte gelöscht", deleted)
+            log.info("Cleanup: deleted %s old samples", deleted)
         except SQLAlchemyError:
-            log.exception("Aufräumen fehlgeschlagen, nächster Versuch später")
+            log.exception("Cleanup failed, will retry later")
         await asyncio.sleep(PRUNE_INTERVAL)
 
 
@@ -64,7 +64,7 @@ def require_token(
     if not secrets.compare_digest(given.encode(), config.ingest_token.encode()):
         raise HTTPException(
             status.HTTP_401_UNAUTHORIZED,
-            "Token fehlt oder ist falsch",
+            "Missing or invalid token",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -84,7 +84,7 @@ def ingest(
 def get_latest(db: Db) -> Latest:
     sample = store.latest(db)
     if sample is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Noch keine Messwerte vorhanden")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No samples yet")
     age = (datetime.now(UTC) - sample.ts).total_seconds()
     return Latest(
         ts=sample.ts,
@@ -113,8 +113,8 @@ def healthz(db: Db, config: Config) -> dict[str, str]:
     try:
         db.execute(text("SELECT 1 FROM samples LIMIT 1"))
     except SQLAlchemyError as exc:
-        log.warning("Health-Check: Datenbank nicht bereit (%s)", type(exc).__name__)
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Datenbank nicht bereit") from exc
+        log.warning("Health check: database not ready (%s)", type(exc).__name__)
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Database not ready") from exc
     return {"status": "ok", "version": config.app_version}
 
 

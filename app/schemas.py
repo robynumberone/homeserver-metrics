@@ -22,7 +22,7 @@ class SampleIn(BaseModel):
     @model_validator(mode="after")
     def used_fits_total(self) -> Self:
         if self.mem_used > self.mem_total or self.disk_used > self.disk_total:
-            raise ValueError("used darf nicht größer als total sein")
+            raise ValueError("used must not exceed total")
         return self
 
 
@@ -43,7 +43,7 @@ class Latest(BaseModel):
 
 
 class Point(BaseModel):
-    """Ein Zeitabschnitt. Alle Werte sind null, wenn in der Zeit nichts gemessen wurde."""
+    """One time bucket. All values are null if nothing was measured in that period."""
 
     ts: datetime
     cpu: float | None = None

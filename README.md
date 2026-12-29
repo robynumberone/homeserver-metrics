@@ -1,64 +1,66 @@
 # Homeserver Metrics
 
-Misst CPU, Arbeitsspeicher, Temperatur und Speicherplatz meines Homeservers (ein alter Laptop), speichert die Werte in PostgreSQL und zeigt sie im Browser an. Jeder Push auf `main` wird getestet, als Docker-Image gebaut und vom Server selbst geholt.
+[![CI](https://github.com/robynumberone/homeserver-metrics/actions/workflows/ci.yml/badge.svg)](https://github.com/robynumberone/homeserver-metrics/actions/workflows/ci.yml)
 
-**Technik:** Python 3.14, FastAPI, SQLAlchemy, Alembic, PostgreSQL 18, Docker Compose, GitHub Actions, systemd. Das Frontend kommt ohne Framework und ohne Build-Schritt aus.
+Measures CPU, memory, temperature and disk usage of my home server (an old laptop), stores the samples in PostgreSQL and shows them in the browser. Every push to `main` is tested, built as a Docker image and then fetched by the server itself.
 
-## Aufbau
+**Stack:** Python 3.14, FastAPI, SQLAlchemy, Alembic, PostgreSQL 18, Docker Compose, GitHub Actions, systemd. The frontend uses no framework and needs no build step.
+
+## Architecture
 
 ```mermaid
 flowchart LR
   subgraph GitHub
-    push[Push auf main] --> test[Tests und Linting] --> image[Image bauen und prüfen] --> ghcr[(GHCR)]
+    push[Push to main] --> test[Tests and linting] --> image[Build and smoke test image] --> ghcr[(GHCR)]
   end
-  subgraph Homeserver
-    timer[systemd-Timer] -->|startet neue Version| api
-    collector[Collector] -->|alle 30 s| api[FastAPI] --> db[(PostgreSQL)]
+  subgraph server [Home server]
+    timer[systemd timer] -->|starts new version| api
+    collector[Collector] -->|every 30 s| api[FastAPI] --> db[(PostgreSQL)]
   end
-  ghcr -->|jede Minute prüfen| timer
+  ghcr -->|checked every minute| timer
   browser[Browser] --> api
 ```
 
-| Ordner | Inhalt |
+| Directory | Contents |
 |---|---|
-| `app/` | API, Datenbankzugriff und Weboberfläche |
-| `collector/` | misst am Server und schickt die Werte an die API |
-| `migrations/` | Änderungen am Datenbankschema (Alembic) |
-| `deploy/` | Installation und automatisches Update am Server |
-| `tests/` | Tests gegen eine echte PostgreSQL |
+| `app/` | API, database access and web interface |
+| `collector/` | takes measurements on the server and sends them to the API |
+| `migrations/` | database schema changes (Alembic) |
+| `deploy/` | installation and automatic updates on the server |
+| `tests/` | tests against a real PostgreSQL |
 
-## Entscheidungen
+## Design decisions
 
-- **Der Server holt, GitHub schiebt nicht.** So braucht GitHub keinen Zugang zum Heimnetz, und im Router ist kein Port offen. Der Nachteil: Ob ein Deployment geklappt hat, steht im Log des Servers und nicht in GitHub Actions.
-- **Rollback.** Wird die neue Version nicht gesund, startet das Update-Skript wieder die vorige und versucht die fehlerhafte nicht noch einmal. Das Datenbankschema wird dabei nicht zurückgesetzt. Migrationen müssen deshalb auch mit der vorigen Version funktionieren.
-- **Keine Werte verlieren.** Ist die API nicht erreichbar, puffert der Collector bis zu 24 Stunden im Speicher und reicht nach. Doppelt gesendete Werte werden ignoriert.
-- **Ausfälle sichtbar machen.** Zeiten ohne Messwerte erscheinen als Lücke und werden nicht überbrückt.
-- **Wenig Rechte.** Die App-Container laufen ohne root, ohne Capabilities und mit schreibgeschütztem Dateisystem. Schreiben über die API geht nur mit Token. Lesen geht ohne Login, die App ist nur für das eigene Netz gedacht.
+- **The server pulls, GitHub does not push.** GitHub needs no access to my home network and the router has no open ports. The downside is that the result of a deployment shows up in the server's log, not in GitHub Actions.
+- **Rollback.** If a new version does not become healthy, the update script starts the previous one again and does not retry the broken one. The database schema is not rolled back, so every migration has to work with the previous version too.
+- **No lost samples.** If the API is unreachable, the collector buffers up to 24 hours in memory and delivers the samples later. Samples sent twice are ignored.
+- **Visible outages.** Periods without samples appear as gaps in the charts and are not interpolated.
+- **Few privileges.** The app containers run without root, without capabilities and on a read-only file system. Writing through the API requires a token. Reading requires no login, as the app is only meant for a private network.
 
 ## API
 
-| Methode | Pfad | Zweck |
+| Method | Path | Purpose |
 |---|---|---|
-| `POST` | `/api/samples` | 1 bis 500 Messwerte speichern (Bearer-Token) |
-| `GET` | `/api/latest` | letzter Messwert |
-| `GET` | `/api/history?range=24h` | Verlauf, auch `7d` und `30d` |
-| `GET` | `/healthz` | Zustand und Version |
+| `POST` | `/api/samples` | store 1 to 500 samples (bearer token) |
+| `GET` | `/api/latest` | latest sample |
+| `GET` | `/api/history?range=24h` | history, also `7d` and `30d` |
+| `GET` | `/healthz` | health and version |
 
-Die vollständige Beschreibung liegt unter `/docs`.
+The full description is available at `/docs`.
 
-## Lokal starten
+## Run locally
 
-Voraussetzung sind Docker und [uv](https://docs.astral.sh/uv/).
+Requires Docker and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-cp .env.example .env   # danach eigene Werte eintragen
+cp .env.example .env   # then fill in your own values
 export COMPOSE_FILE=compose.yaml:compose.dev.yaml
 docker compose build
 docker compose run --rm migrate
 docker compose up -d
 ```
 
-Die Seite läuft dann unter http://localhost:8000. Tests:
+The page is then available at http://localhost:8000. To run the tests:
 
 ```bash
 docker compose up -d --wait test-db
@@ -66,9 +68,9 @@ uv run pytest
 uv run ruff check .
 ```
 
-## Am Server installieren
+## Install on the server
 
-Einmalig, nachdem GitHub Actions das erste Image veröffentlicht hat und das Paket auf öffentlich steht:
+Needed once, after GitHub Actions has published the first image:
 
 ```bash
 git clone https://github.com/robynumberone/homeserver-metrics.git
@@ -76,14 +78,14 @@ cd homeserver-metrics
 sudo ./deploy/install.sh ghcr.io/robynumberone/homeserver-metrics
 ```
 
-Das Skript legt `/opt/homeserver-metrics` an, erzeugt dort Zugangsdaten in einer `.env` und startet den Update-Timer. Automatisch aktualisiert wird nur das Image. Nach Änderungen an `compose.yaml` oder `deploy/` muss `install.sh` noch einmal laufen.
+The script creates `/opt/homeserver-metrics`, generates credentials in a `.env` file there and starts the update timer. Only the image is updated automatically. After changes to `compose.yaml` or `deploy/`, run `install.sh` again.
 
 ```bash
-journalctl -u homeserver-metrics-update -n 30     # letzte Updates
-sudo rm /opt/homeserver-metrics/.failed           # fehlgeschlagene Version noch einmal versuchen
+journalctl -u homeserver-metrics-update -n 30     # recent updates
+sudo rm /opt/homeserver-metrics/.failed           # retry a version that failed
 ```
 
-Datenbank sichern:
+Back up the database:
 
 ```bash
 cd /opt/homeserver-metrics
