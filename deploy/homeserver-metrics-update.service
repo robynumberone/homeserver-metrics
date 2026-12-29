@@ -1,0 +1,10 @@
+[Unit]
+Description=Homeserver Metrics: neue Version holen und starten
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/homeserver-metrics/update.sh
+TimeoutStartSec=15min

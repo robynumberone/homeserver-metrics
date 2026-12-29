@@ -1,0 +1,9 @@
+[Unit]
+Description=Homeserver Metrics: jede Minute nach neuer Version sehen
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=1min
+
+[Install]
+WantedBy=timers.target

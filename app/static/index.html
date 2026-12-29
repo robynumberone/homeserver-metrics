@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Homeserver Metrics</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>Homeserver</h1>
+    <p id="status" role="status"><span class="dot" aria-hidden="true"></span><span class="text">Lade …</span></p>
+  </header>
+  <main>
+    <section class="tiles" aria-label="Aktuelle Werte">
+      <div class="tile"><h2>CPU</h2><p class="value" id="now-cpu">–</p><p class="note" id="note-cpu">&nbsp;</p></div>
+      <div class="tile"><h2>Arbeitsspeicher</h2><p class="value" id="now-mem">–</p><p class="note" id="note-mem">&nbsp;</p></div>
+      <div class="tile"><h2>Temperatur</h2><p class="value" id="now-temp">–</p><p class="note" id="note-temp">&nbsp;</p></div>
+      <div class="tile"><h2>Speicherplatz</h2><p class="value" id="now-disk">–</p><p class="note" id="note-disk">&nbsp;</p></div>
+    </section>
+
+    <fieldset class="ranges">
+      <legend class="sr-only">Zeitraum</legend>
+      <label><input type="radio" name="range" value="24h" checked><span>24 Stunden</span></label>
+      <label><input type="radio" name="range" value="7d"><span>7 Tage</span></label>
+      <label><input type="radio" name="range" value="30d"><span>30 Tage</span></label>
+    </fieldset>
+
+    <section class="charts" id="charts" aria-label="Verlauf"></section>
+    <p class="hint">Lücken in der Kurve heißen: In dieser Zeit kamen keine Messwerte an.</p>
+
+    <details>
+      <summary>Werte als Tabelle</summary>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Zeit</th><th scope="col">CPU Ø</th><th scope="col">CPU max.</th><th scope="col">Arbeitsspeicher</th><th scope="col">Temperatur</th><th scope="col">Speicherplatz</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </details>
+  </main>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

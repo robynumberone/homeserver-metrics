@@ -1,0 +1,31 @@
+# Zugangsdaten und private Notizen
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_*
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+*.local.*
+
+# Datenbank-Dumps
+*.sql
+*.sql.gz
+*.dump
+backups/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# System und Editor
+.DS_Store
+.idea/
+.vscode/
