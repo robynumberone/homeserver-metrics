@@ -26,6 +26,22 @@ class SampleIn(BaseModel):
         return self
 
 
+class SoftboxState(BaseModel):
+    on: bool
+    brightness: int | None  # percent, null if the monitor does not report it
+
+
+class SoftboxChange(BaseModel):
+    on: bool | None = None
+    brightness: int | None = Field(default=None, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def not_empty(self) -> Self:
+        if self.on is None and self.brightness is None:
+            raise ValueError("on or brightness is required")
+        return self
+
+
 class IngestResult(BaseModel):
     stored: int
 
