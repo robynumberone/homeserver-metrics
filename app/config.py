@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     database_url: str
     ingest_token: str = Field(min_length=16)
     retention_days: int = Field(default=90, ge=1)
+    softbox_socket: str = "/run/softbox/softbox.sock"
     app_version: str = "dev"
 
 

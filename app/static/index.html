@@ -20,6 +20,15 @@
       <div class="tile"><h2>Disk</h2><p class="value" id="now-disk">–</p><p class="note" id="note-disk">&nbsp;</p></div>
     </section>
 
+    <section class="softbox" id="softbox" aria-labelledby="softbox-title" hidden>
+      <div>
+        <h2 id="softbox-title">Softbox</h2>
+        <p class="note" id="softbox-note" role="status">&nbsp;</p>
+      </div>
+      <input type="range" id="softbox-brightness" min="1" max="100" aria-label="Softbox brightness">
+      <input type="checkbox" role="switch" class="switch" id="softbox-on" aria-label="Softbox on">
+    </section>
+
     <fieldset class="ranges">
       <legend class="sr-only">Time range</legend>
       <label><input type="radio" name="range" value="24h" checked><span>24 hours</span></label>

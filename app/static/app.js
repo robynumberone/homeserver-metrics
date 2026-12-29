@@ -242,6 +242,57 @@ async function refresh() {
   $("charts").setAttribute("aria-busy", "false");
 }
 
+/* Softbox: hidden unless the service is installed on the server */
+let softbox = null;
+let softboxBusy = false;
+
+function renderSoftbox(note) {
+  $("softbox").hidden = !softbox;
+  if (!softbox) return;
+  const { on, brightness } = softbox;
+  const slider = $("softbox-brightness");
+  $("softbox-on").checked = on;
+  slider.hidden = brightness == null;
+  slider.disabled = !on;
+  if (brightness != null) slider.value = brightness;
+  $("softbox-note").textContent = note ?? (!on ? "Off" : brightness == null ? "On" : `On, ${brightness}%`);
+}
+
+async function refreshSoftbox() {
+  if (softboxBusy) return;
+  let state = null;
+  try {
+    state = await getJson("/api/softbox");
+  } catch { /* not installed or not running */ }
+  if (softboxBusy || document.activeElement?.matches("#softbox-brightness:active")) return;
+  softbox = state;
+  renderSoftbox();
+}
+
+async function changeSoftbox(wanted) {
+  softboxBusy = true;
+  $("softbox").setAttribute("aria-busy", "true");
+  let note;
+  try {
+    const response = await fetch("/api/softbox", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(wanted),
+    });
+    if (!response.ok) throw new Error(response.status);
+    softbox = await response.json();
+  } catch {
+    note = "Did not respond, please try again";
+  }
+  softboxBusy = false;
+  $("softbox").setAttribute("aria-busy", "false");
+  renderSoftbox(note);
+}
+
+$("softbox-on").addEventListener("change", (e) => changeSoftbox({ on: e.target.checked }));
+$("softbox-brightness").addEventListener("input", (e) => { $("softbox-note").textContent = `On, ${e.target.value}%`; });
+$("softbox-brightness").addEventListener("change", (e) => changeSoftbox({ brightness: Number(e.target.value) }));
+
 document.querySelectorAll('input[name="range"]').forEach((input) => {
   if (input.checked) range = input.value; // Firefox keeps the selection on reload
   input.addEventListener("change", () => {
@@ -251,6 +302,8 @@ document.querySelectorAll('input[name="range"]').forEach((input) => {
   });
 });
 new ResizeObserver(() => charts.forEach((c) => c.draw())).observe($("charts"));
-setInterval(() => { if (!document.hidden) refresh(); }, REFRESH_MS);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+const refreshAll = () => { if (!document.hidden) { refresh(); refreshSoftbox(); } };
+setInterval(refreshAll, REFRESH_MS);
+document.addEventListener("visibilitychange", refreshAll);
 refresh();
+refreshSoftbox();

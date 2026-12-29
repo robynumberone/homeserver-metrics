@@ -6,18 +6,18 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Body, Depends, FastAPI, HTTPException, status
-from fastapi.responses import FileResponse
+from fastapi import Body, Depends, FastAPI, HTTPException, Request, status
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app import store
+from app import softbox, store
 from app.config import Settings, get_settings
 from app.db import get_engine, get_session
-from app.schemas import History, IngestResult, Latest, SampleIn
+from app.schemas import History, IngestResult, Latest, SampleIn, SoftboxChange, SoftboxState
 
 log = logging.getLogger("uvicorn.error")
 STATIC = Path(__file__).parent / "static"
@@ -106,6 +106,26 @@ def get_history(db: Db, range: store.Range = store.Range.DAY) -> History:
         bucket_seconds=int(step.total_seconds()),
         points=store.history(db, range, datetime.now(UTC)),
     )
+
+
+@app.exception_handler(softbox.NotAvailable)
+def softbox_not_available(_: Request, __: softbox.NotAvailable) -> JSONResponse:
+    return JSONResponse({"detail": "Softbox not available"}, status.HTTP_503_SERVICE_UNAVAILABLE)
+
+
+@app.exception_handler(softbox.Failed)
+def softbox_failed(_: Request, __: softbox.Failed) -> JSONResponse:
+    return JSONResponse({"detail": "Softbox did not respond"}, status.HTTP_502_BAD_GATEWAY)
+
+
+@app.get("/api/softbox")
+def get_softbox(config: Config) -> SoftboxState:
+    return softbox.state(config.softbox_socket)
+
+
+@app.put("/api/softbox")
+def change_softbox(config: Config, wanted: SoftboxChange) -> SoftboxState:
+    return softbox.change(config.softbox_socket, wanted)
 
 
 @app.get("/healthz")

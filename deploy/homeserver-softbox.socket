@@ -1,0 +1,12 @@
+[Unit]
+Description=Homeserver Metrics: socket for the softbox
+
+[Socket]
+ListenStream=/opt/homeserver-metrics/softbox/softbox.sock
+# The app container runs with group 0, so it can connect but other users cannot.
+SocketUser=root
+SocketGroup=root
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target

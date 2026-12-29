@@ -35,7 +35,8 @@ flowchart LR
 - **Rollback.** If a new version does not become healthy, the update script starts the previous one again and does not retry the broken one. The database schema is not rolled back, so every migration has to work with the previous version too.
 - **No lost samples.** If the API is unreachable, the collector buffers up to 24 hours in memory and delivers the samples later. Samples sent twice are ignored.
 - **Visible outages.** Periods without samples appear as gaps in the charts and are not interpolated.
-- **Few privileges.** The app containers run without root, without capabilities and on a read-only file system. Writing through the API requires a token. Reading requires no login, as the app is only meant for a private network.
+- **Few privileges.** The app containers run without root, without capabilities and on a read-only file system. Storing samples requires a token. Reading and switching the softbox require no login, as the app is only meant for a private network.
+- **Hardware access stays outside the containers.** A small service on the server controls the softbox. The API reaches it through a Unix socket and can only switch and dim.
 
 ## API
 
@@ -44,6 +45,8 @@ flowchart LR
 | `POST` | `/api/samples` | store 1 to 500 samples (bearer token) |
 | `GET` | `/api/latest` | latest sample |
 | `GET` | `/api/history?range=24h` | history, also `7d` and `30d` |
+| `GET` | `/api/softbox` | state of the softbox |
+| `PUT` | `/api/softbox` | switch or dim it, e.g. `{"on": true, "brightness": 40}` |
 | `GET` | `/healthz` | health and version |
 
 The full description is available at `/docs`.
@@ -84,6 +87,17 @@ The script creates `/opt/homeserver-metrics`, generates credentials in a `.env` 
 journalctl -u homeserver-metrics-update -n 30     # recent updates
 sudo rm /opt/homeserver-metrics/.failed           # retry a version that failed
 ```
+
+### Softbox (optional)
+
+An old monitor without its LCD panel, connected via HDMI, serves as a lamp. This adds a switch and a brightness slider to the page:
+
+```bash
+sudo ./deploy/install.sh ghcr.io/robynumberone/homeserver-metrics
+sudo ./deploy/install-softbox.sh
+```
+
+Switching and dimming use DDC/CI (`ddcutil`), so the monitor has to support it. Check that it also wakes up again: `sudo ddcutil setvcp D6 4` turns it off, `sudo ddcutil setvcp D6 1` turns it on. Without the service, the page simply hides the controls.
 
 Back up the database:
 

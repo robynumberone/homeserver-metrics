@@ -46,6 +46,8 @@ services:
     <<: *app
     environment: *app-env
     ports: ["8000:8000"]
+    # Stays empty unless deploy/install-softbox.sh was run
+    volumes: ["./softbox:/run/softbox:ro"]
     depends_on:
       db: { condition: service_healthy }
     healthcheck:

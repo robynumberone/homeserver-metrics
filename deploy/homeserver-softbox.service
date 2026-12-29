@@ -1,0 +1,22 @@
+[Unit]
+Description=Homeserver Metrics: switch and dim the softbox
+Requires=homeserver-softbox.socket
+After=homeserver-softbox.socket systemd-modules-load.service
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/homeserver-metrics/softbox.py
+Restart=on-failure
+RestartSec=5
+CacheDirectory=homeserver-softbox
+Environment=XDG_CACHE_HOME=/var/cache/homeserver-softbox
+
+# Runs as root, but without network, capabilities or access to other devices.
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+DevicePolicy=closed
+DeviceAllow=char-i2c rw
+DeviceAllow=char-drm rw
